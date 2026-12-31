@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright as P
 import sys
 S="()=>{const s=T.P.steps[T.P.i];if(s)for(const m of s.need.keys()){T.key(m,80,1,'piano');T.key(m,0,0,'piano')}}"
 def op(g,q):
-    g.click('#nav [data-t=spill]');g.fill('#fq',q);g.click('#songs .t');g.wait_for_timeout(150);g.click('#hh [data-v=b]') if g.is_enabled('#hh [data-v=b]') else 0;g.click('#hl [data-v="0"]');g.click('#hx [data-v=sheet]')
+    g.click('#nav [data-t=spill]');g.fill('#fq',q);g.click('#songs .t');g.wait_for_timeout(150);g.click('#hh [data-v=b]') if g.is_enabled('#hh [data-v=b]') else 0;g.click('#hl [data-v="0"]');(g.click('#hx [data-v=perform]'),g.click('#hv [data-v=ark]'))
 with P() as p:
   b=p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']);er=[]
   for n,w,h,q in(('p',360,740,'für elise'),('l',844,390,'den glade bonden'),('t',820,1180,'für elise'),('s',1280,800,'invensjon nr. 1 i')):
