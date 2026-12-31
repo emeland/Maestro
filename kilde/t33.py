@@ -10,7 +10,7 @@ with P() as p:
    g.click('#hear');g.wait_for_timeout(1500);print('hør',g.evaluate("[!!T.PV.sel,T.PV.n.length,T.PV.bpm,T.PV.on.length,hear.textContent]"));g.click('#hh [data-v="r"]');g.evaluate("htm.click()");g.click('#hn [data-v="full"]');g.wait_for_timeout(700)
    print('endret',g.evaluate("[T.PV.n.every(n=>!n[3]),T.PV.bpm,T.P.be.length,T.P.bst,T.pvPos()]"));g.screenshot(path='w844b.png');g.click('#hl [data-v="2"]');g.wait_for_timeout(300);print('lett',g.evaluate("[T.PV.n.length,T.pvPos()]"));g.click('#hgo');g.wait_for_timeout(400);print('start',g.evaluate("[!!T.PV,T.P.run,ptempo.value,phand.value,plev.value]"))
   g.evaluate("pback.click()");g.evaluate("T.tab('spill')");g.wait_for_timeout(200)
-  if w!=1180:g.click('#cg [data-v="Jul"]')
+  if w!=1180:g.evaluate("()=>{T.LF.gen.add('Jul');T.showS()}");g.click('[data-gr="g:Jul"]') if g.locator('#songs .song').count()==0 else 0
   g.click('#pall');g.wait_for_timeout(500)
   a=g.evaluate("[T.PV.s.title,T.MKQ.o.length,T.PV.auto,!T.KPA.paused]");g.evaluate("T.pvSeek(T.PV.s.len-.6)");g.wait_for_timeout(1500);c=g.evaluate("[T.PV.s.title,T.MKQ.i]");g.click('#pvc');g.wait_for_timeout(200);g.screenshot(path=f'w{w}c.png')
   g.click('#pvx');g.wait_for_timeout(100);d=g.evaluate("[T.PV.paused,T.KPA.paused,T.pvPos()]");g.wait_for_timeout(300);d2=g.evaluate("T.pvPos()");g.click('#pvx');g.wait_for_timeout(100)
