@@ -20,7 +20,7 @@ with P() as p:
       g.evaluate(S)
       if g.evaluate('T.P.i')>=20:break
       g.wait_for_timeout(15)
-    g.click('#plp');g.wait_for_timeout(150);print('forslag',g.inner_text('#lpb').replace('\n',' '));g.screenshot(path=f'q{n}4.png')
+    g.click('#plp');g.wait_for_timeout(150);g.click('#lpi');g.wait_for_timeout(150);print('forslag',g.inner_text('#lpb').replace('\n',' '));g.screenshot(path=f'q{n}4.png')
     g.click('#lpcm');g.click('#lpcm');g.click('#lpgo');r0=g.evaluate('[T.P.A,T.P.B,T.LP.n]')
     for i in range(900):
       g.evaluate(S)
