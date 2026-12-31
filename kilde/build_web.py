@@ -7,6 +7,7 @@ def put(k,ext,b_):
     n=f"data/{k}-{hashlib.sha256(b_).hexdigest()[:10]}.{ext}";open(D+'/'+n,'wb').write(b_);F[k]=n
 for k,t in re.findall(r'<script type="text/plain" id="(ly-\w+)">([^<]*)</script>',blk):put(k,'bin',base64.b64decode(t))
 put('bp','js',open('bp.js','rb').read())
+for p in sorted(glob.glob('bilder/*.webp')):put('le-'+os.path.basename(p)[:-5],'webp',open(p,'rb').read())
 T=json.load(open('tale.json'));N=0
 for k in T:
     p=f'{D}/tale/{k}.mp3'
