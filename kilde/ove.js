@@ -23,7 +23,7 @@ function lpPick(){const s=P.s,E=lpEdges(s),N=s.bars.length,bs=BPS()||1;let c=lpB
 // ett trykk: sett partiet i loop. Ett til: fortsett der du slapp
 let LSN=null;
 function lpTap(){if(P.loop)return lpNext();const[a,b]=lpPick();LP.a=a;LP.b=b;lpStart()}
-function lpNext(){const S=LSN;LSN=null;if(!S||S.s!==P.s||S.mode!==$('pmode').value||S.hd!==$('phand').value||S.paper!==P.paper||P.part!==S.part){lpOff();go();return}silence();P.loop=false;$('ploop').ariaPressed='false';$('lpb').hidden=true;$('pa').value=LP.o[0];$('pb').value=LP.o[1];$('ptempo').value=LP.o[2];const{hd,...K}=S;Object.assign(P,K,{run:false,loop:false,end:false,rwd:null,say:null,pop:null,pa:null,t0:0,ry0:0,shake:0});const z=P.steps[P.i],t=z?z.t:P.pos;P.pos=Math.max(P.A-2,Math.min(P.pos,t-(P.fri?0:2)));P.ai=P.auto.findIndex(n=>n[0]>=P.pos+(P.fri?0:1.9)-.01);if(P.ai<0)P.ai=P.auto.length;bandSeek(Math.max(P.A,P.pos));$('pres').hidden=true;flash.clear();LP.o=null;lpUI();go();P.mile=['Videre!',performance.now()]}
+function lpNext(){const S=LSN;LSN=null;if(!S||S.s!==P.s||S.mode!==$('pmode').value||S.hd!==$('phand').value||S.paper!==P.paper||P.part!==S.part){lpOff();go();return}silence();P.loop=false;$('ploop').ariaPressed='false';$('lpb').hidden=true;$('pa').value=LP.o[0];$('pb').value=LP.o[1];$('ptempo').value=LP.o[2];const{hd,...K}=S;Object.assign(P,K,{run:false,loop:false,end:false,rwd:null,say:null,pop:null,pa:null,t0:0,ry0:0,shake:0});const z=P.steps[P.i],t=Math.max(P.A,Math.min(P.pos,z?z.t:P.pos));P.pos=P.fri?t:t-lead(t);P.ai=P.auto.findIndex(n=>n[0]>=t-.01);if(P.ai<0)P.ai=P.auto.length;bandSeek(t);$('pres').hidden=true;flash.clear();LP.o=null;lpUI();go();P.mile=['Videre!',performance.now()]}
 function lpStart(){if(!P.loop){LP.o=[$('pa').value,$('pb').value,$('ptempo').value];LSN=P.end||!P.i?null:{...P,hd:$('phand').value}}P.loop=true;$('ploop').ariaPressed='true';LP.n=1;LP.ok=0;LP.ac=null;$('pa').value=LP.a;$('pb').value=LP.b;$('lpb').hidden=true;P.end=false;reset();lpUI();go()}
 // av: i en sang fortsetter du fra partiet og ut. På et brett går du tilbake til hele delen
 function lpOff(){if(!P.loop)return;P.loop=false;$('ploop').ariaPressed='false';$('lpb').hidden=true;if(LP.o){$('pa').value=P.part?LP.o[0]:LP.a;$('pb').value=LP.o[1];$('ptempo').value=LP.o[2];LP.o[0]=P.part?LP.o[0]:LP.o[0]}P.end=false;reset();lpUI()}
@@ -41,3 +41,20 @@ const lesAt=i=>lesMap().get(i)||[],lesSkip=id=>!!D.g.lx?.[id];
 const lesNext=nx=>nx&&trk()===0?lesAt(nx[0]).find(l=>!thDone(l.id)&&!lesSkip(l.id)):null;
 function lesOpen(id){lesJ=true;openTh(id);lesJ=true;showLe()}
 function lesPass(id){(D.g.lx??={})[id]=1;save();show()}
+
+// ---------- nedtelling før hvert parti: tic tic tic tac. I tretakt er det en takt, altså tre slag
+function lead(t){P.cd=t;P.ck=0;P.cn=0;if(P.mode==='listen')return 1;const b=BPS(),[z,d]=P.s.ts,tre=z===3;let u=d===8&&z%3===0&&z>3?1.5:4/d;if(!tre&&u/b<.34)u*=2;else if(u/b>1.15)u/=2;P.cu=u;P.cn=tre?(3*u/b<1.4?6:3):4;return P.cn*u+.12*b}
+function tikk(tac){if(bOut())return drum(tac?77:76,tac?115:85);try{ac??=new AudioContext();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=tac?880:1760;g.gain.setValueAtTime(tac?.6:.4,t);g.gain.exponentialRampToValueAtTime(.001,t+(tac?.12:.06));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.14)}catch{}}
+function telle(pa){let k=0;while(P.ck<P.cn&&pa>=P.cd-(P.cn-P.ck)*P.cu){P.ck++;k=P.ck}if(k)tikk(k===P.cn)}
+function telleBilde(x,cx,cy,R){if(!P.run||P.rwd||!P.cn||P.pos>=P.cd-.02)return;const l=(P.cd-P.pos)/P.cu,n=Math.min(P.cn,Math.ceil(l)),a=Math.max(0,n-l);x.save();x.translate(cx,cy);const e=calm?1:1.5-.5*cl(a*3);x.scale(e,e);x.textAlign='center';x.font='900 '+Math.round(84*R)+'px Fredoka,Roboto,system-ui';out(x,String(n),0,28*R,'#fff','#0b2036',14);x.restore()}
+// ---------- farten øker litt for hver takt, fra det rolige tempoet og opp til vanlig
+function ramp(dt){if(P.run&&!P.rwd&&P.mode==='flow'&&P.slow<1&&(P.att===1||P.skip)&&P.pos>=P.cd){P.slow=Math.min(1,P.slow+dt*BPS()*.05/(P.s.ts[0]*4/P.s.ts[1]))}}
+// første gang et brett går opp i tempo, starter det i farten du kommer fra
+function slow0(){const p=P.part;if(P.mode!=='flow'||!p||p.x||p.test||p.i==null||!p.tempo||P.loop)return 1;const b=boards[p.i],v=b?.p[p.k-1];return v?.tempo&&v.tempo<p.tempo&&!pg(b,p.k)&&+$('ptempo').value===p.tempo?v.tempo/p.tempo:1}
+// ---------- etter et parti: C spiller om igjen, G går videre
+let EK=0;const EKB=p=>[p.querySelector('#pagain,#bag,#rag,#fagain'),p.querySelector('#pnext,#bkt,#rnx,#fnext')];
+for(const id of['pres','fres'])new MutationObserver(()=>{const p=$(id);if(p.hidden)return;EK=performance.now();p.style.setProperty('--kk',(id==='pres'?pk.K||0:0)+'px');EKB(p).forEach((b,i)=>{if(b&&!b.querySelector('kbd')){const k=document.createElement('kbd');k.textContent='CG'[i];k.setAttribute('aria-hidden','true');b.prepend(k)}})}).observe($(id),{attributes:true,attributeFilter:['hidden']});
+function endKey(m){const p=!$('play').hidden&&!$('pres').hidden?$('pres'):!$('fc').hidden&&!$('fres').hidden?$('fres'):null;if(!p)return false;const i=m%12===0?0:m%12===7?1:-1;if(i<0||performance.now()-EK<(mkOn()?2500:900))return true;const b=EKB(p)[i];if(b)b.click();return true}
+// neste sang: samme mappe eller samme komponist, fra lett til vanskelig
+function nesteSang(){const b=P.base,L=all(),s=L.find(x=>x.title===b.title&&x.by===b.by);if(!s)return null;let l;if(!s.builtin)l=D.songs.filter(x=>x.mp===s.mp);else{const o=(a,b)=>a.d-b.d;l=BUILT.filter(x=>x.g===s.g&&x.by===s.by).sort(o);if(l.length<2)l=BUILT.filter(x=>x.g===s.g).sort(o)}return l.length>1?l[(l.indexOf(s)+1)%l.length]:null}
+function endNext(){const s=nesteSang();if(!s)return;const q=document.createElement('button');q.className='go';q.id='pnext';q.innerHTML='Videre<small>'+esc(s.title)+'</small>';q.onclick=()=>{openSong(s);askHow();$('hgo').onclick()};$('pagain').after(q)}
