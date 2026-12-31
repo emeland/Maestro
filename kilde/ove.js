@@ -35,7 +35,7 @@ for(const[i,d]of[['lptm',-5],['lptp',5]])$(i).onclick=()=>{$('ptempo').value=Mat
 $('prst').onclick=()=>{const r=P.run;$('lpb').hidden=true;if(!P.loop&&!P.part&&LP.o){$('pa').value=LP.o[0];$('pb').value=LP.o[1];LP.o=null}if(!P.end&&!P.loop)commitRep();P.end=false;reset();if(P.loop){LP.n=1;LP.ac=null}lpUI();if(r)go();else drawPlay(performance.now())};
 // ---- leksjonene fra Pianoskolen ligger som stopp på Hovedreisen, fordelt utover verdenene
 let LMAP=null,lesJ=false;
-function lesMap(){if(LMAP)return LMAP;LMAP=new Map();const C=CHAP.map((c,k)=>k).filter(k=>CHAP[k][5]===0);C.forEach((c,z)=>{const B=boards.map((b,i)=>i).filter(i=>boards[i].c===c),L=THL.slice(Math.round(z*THL.length/C.length),Math.round((z+1)*THL.length/C.length));L.forEach((l,j)=>{const i=B[Math.floor(j*B.length/L.length)];(LMAP.get(i)||LMAP.set(i,[]).get(i)).push(l)})});return LMAP}
+function lesMap(){if(LMAP)return LMAP;LMAP=new Map();const TL0=THL.filter(l=>!l.d),C=CHAP.map((c,k)=>k).filter(k=>CHAP[k][5]===0);C.forEach((c,z)=>{const B=boards.map((b,i)=>i).filter(i=>boards[i].c===c),L=TL0.slice(Math.round(z*TL0.length/C.length),Math.round((z+1)*TL0.length/C.length));L.forEach((l,j)=>{const i=B[Math.floor(j*B.length/L.length)];(LMAP.get(i)||LMAP.set(i,[]).get(i)).push(l)})});return LMAP}
 const lesAt=i=>lesMap().get(i)||[],lesSkip=id=>!!D.g.lx?.[id];
 // første leksjon som venter rett foran brettet du skal til
 const lesNext=nx=>nx&&trk()===0?lesAt(nx[0]).find(l=>!thDone(l.id)&&!lesSkip(l.id)):null;
