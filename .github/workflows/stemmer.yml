@@ -1,0 +1,23 @@
+name: Hent stemmer
+# henter fortellerstemmene fra ElevenLabs og legger dem i tale/
+on:
+  push:
+    paths: ['tale/kilder.txt']
+permissions:
+  contents: write
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          while read -r navn url; do
+            [[ "$navn" =~ ^[a-z]+$ ]] || continue
+            curl -fsSL "$url" -o /tmp/inn.mp3
+            ffmpeg -loglevel error -y -nostdin -i /tmp/inn.mp3 -ac 1 -af loudnorm=I=-17:TP=-1.5 -ar 44100 -b:a 64k "tale/$navn.mp3"
+          done < tale/kilder.txt
+          git rm -q tale/kilder.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tale && git commit -m "Legg til fortellerstemmer" && git pull --rebase && git push

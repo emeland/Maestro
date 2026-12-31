@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8"><title>Noteskanner</title>
+<meta name="claude:search" content="Noteskanner that turns photos of sheet music into a playable song with Claude. Pick photos, listen to each bar, correct notes, then copy the song to a piano practice app or save it as MIDI. Dark page in Norwegian with ivory buttons and a piano-roll view.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#1c191b;--pan:#2a2629;--line:#463f44;--ink:#f6f1e7;--dim:#bdb3b3;--r:#ff6b57;--l:#5cc3e6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:auto;padding:20px 16px 60px}h1{font-size:34px;line-height:1.05;margin:0 0 8px}h2{font-size:22px;margin:28px 0 8px}
+button,input,label.pick{font:inherit;color:inherit;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--pan);padding:10px 14px}button,label.pick{font-weight:600;cursor:pointer;display:inline-block}
+button:disabled{opacity:.45}.go{background:var(--ink)!important;color:#1c191b!important}:focus-visible{outline:3px solid var(--l);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:12px 0}.f{display:grid;gap:4px;font-size:14px;color:var(--dim);flex:1 1 90px}.f input{color:var(--ink);font-size:16px;width:100%}
+#imgs{display:flex;gap:8px;overflow-x:auto}#imgs img{height:170px;border-radius:6px;background:#fff}
+#st{min-height:26px}.warn{color:#ffd27a}.m{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}.m header{display:flex;justify-content:space-between;align-items:center;gap:8px}.m input{width:100%;font:15px ui-monospace,monospace;border-left:4px solid var(--r)}.m input.l{border-left-color:var(--l)}
+#roll{width:100%;height:150px;display:block;background:#120f11;border-radius:8px}.dim{color:var(--dim);font-size:14px}
+</style></head><body><main>
+<h1>Noteskanner</h1><p>Ta bilde av notearket, så leser Claude notene. Hør gjennom resultatet før du kopierer det til Maestro.</p>
+<div class="row"><label class="pick go" for="pics">Velg bilder av notene</label><input type="file" id="pics" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"><button id="scan" disabled>Les notene</button><button id="stop" hidden>Avbryt</button></div>
+<div id="imgs"></div><p id="st" role="status">Best resultat får du med trykte noter, rett ovenfra i godt lys. Flere sider tas i rekkefølge.</p>
+<section id="res" hidden>
+<div class="row"><label class="f" style="flex-basis:100%">Tittel<input id="title"></label><label class="f">Tempo (fjerdedeler i minuttet)<input id="bpm" type="number" min="20" max="300"></label><label class="f">Taktart<input id="ts"></label></div>
+<label class="f">Rekkefølge på taktene, med repetisjoner<input id="order"></label>
+<h2>Hør og kontroller</h2><canvas id="roll"></canvas><p id="sum"></p>
+<div class="row"><button id="play">Spill av alt</button><button id="copy" class="go">Kopier til appen</button><button id="mjson" hidden>Lagre sangfil</button></div>
+<textarea id="out" readonly hidden aria-label="Sangen som tekst" style="width:100%;height:90px"></textarea>
+<h2>Takt for takt</h2><p class="dim">Øverste felt er høyre hånd, nederste er venstre. C4:1 er midt-C i én fjerdedel, E4+G4:0.5 er to toner i en åttedel, r er pause. Her skrives H som B, og B som Bb.</p><div id="ms"></div></section>
+</main><script>
+{
+__CORE__
+const $=i=>document.getElementById(i);let S=null,pics=[],ac,timers=[],nodes=[],abort=null,sample=null,dls=null;
+const st=(t,w)=>{$('st').textContent=t;$('st').className=w?'warn':''};
+const ready=Promise.all([window.claude?.use?.('sample'),window.claude?.use?.('downloads')]).then(([a,b])=>{sample=a;dls=b;$('mjson').hidden=!b}).catch(()=>{});
+async function shrink(f){const b=await createImageBitmap(f),k=Math.min(1,2200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
+$('pics').onchange=async e=>{try{pics=await Promise.all([...e.target.files].map(shrink));$('imgs').replaceChildren(...pics.map(p=>{const i=new Image();i.src=URL.createObjectURL(p);i.alt='Noteark';return i}));$('scan').disabled=!pics.length;$('scan').className='go';st(pics.length+(pics.length===1?' bilde':' bilder')+' klare. Trykk «Les notene».')}catch{st('Kunne ikke åpne bildet. Prøv JPG eller PNG.',1)}};
+const PROMPT=`You are transcribing piano sheet music from the attached photo(s), pages in order. Transcribe exactly what is printed; never fill in from memory of the piece. Work bar by bar, staff by staff: note the clef, key signature, time signature and accidentals (an accidental lasts to the end of its bar in that octave), then pitch and rhythm.
+Answer with only JSON: {"title":string,"bpm":number,"ts":[number,number],"measures":[{"r":string,"l":string}],"order":[number],"unsure":[number]}
+r = right hand (upper staff), l = left hand (lower staff, "" if there is none). Tokens are separated by spaces: PITCH:DURATION, duration in quarter notes (whole 4, half 2, dotted quarter 1.5, eighth 0.5, sixteenth 0.25, triplet eighth 0.3333). Middle C is C4. Apply the key signature: write the sounding pitch, such as F#4 or Bb3. Chords: C4+E4+G4:1. Rest: r:1. A second voice in the same hand goes after " / " and must also fill the bar, with rests. Tie into the next note: C4:2~ , for one chord note C4~+E4:2. Leave out grace notes, fingering, lyrics and chord symbols. If there is only a melody staff, put it in r.
+Every hand must add up to the bar length (a pickup bar may be shorter). Count each bar again before answering. measures has each printed bar once; order lists the 1-based bar numbers as played with repeats, voltas and D.C. written out ([] if straight through). bpm counts quarter notes: from the tempo mark, else a sensible guess. unsure lists 1-based bars that were hard to read. If there is no sheet music, answer {"error":"kort forklaring på norsk"}.`;
+$('scan').onclick=async()=>{await ready;if(!sample)return st('KI-lesingen virker bare når siden er åpnet i Claude og du er innlogget.',1);try{const l=await sample.limits();if(!l?.images)return st('Denne visningen kan ikke sende bilder til Claude. Åpne siden på claude.ai.',1);
+  abort=new AbortController();$('scan').disabled=true;$('stop').hidden=false;const t0=Date.now(),tick=setInterval(()=>st('Leser notene … '+Math.round((Date.now()-t0)/1000)+' s'),1000);
+  let j;try{j=await sample.json(PROMPT,{images:pics,modelTier:'complex',signal:abort.signal,cache:false})}finally{clearInterval(tick);$('scan').disabled=false;$('stop').hidden=true}
+  if(j.error)return st(String(j.error),1);if(!Array.isArray(j.measures)||!j.measures.length)return st('Fant ingen takter. Prøv et skarpere bilde.',1);load(j);st('Ferdig. Hør gjennom, og rett taktene som er merket.')}
+ catch(e){st(abort?.signal.aborted?'Avbrutt.':e.code==='rate_limited'?'Claude er opptatt eller grensen er nådd. Vent litt og prøv igjen.':e.code==='not_granted'?'Du må tillate at siden bruker Claude.':'Lesingen feilet: '+(e.message||e),1)}};
+$('stop').onclick=()=>abort?.abort();
+function load(j){S={measures:j.measures.map(m=>({r:String(m.r||''),l:String(m.l||'')})),unsure:Array.isArray(j.unsure)?j.unsure.map(Number):[]};$('title').value=j.title||'Uten navn';$('bpm').value=+j.bpm||90;$('ts').value=Array.isArray(j.ts)?j.ts.join('/'):'4/4';$('order').value=(Array.isArray(j.order)&&j.order.length?j.order.map(Number):S.measures.map((_,i)=>i+1)).join(' ');$('res').hidden=false;
+ $('ms').replaceChildren(...S.measures.map((m,i)=>{const d=document.createElement('div');d.className='m';d.innerHTML=`<header><b>Takt ${i+1}</b><span class="warn"></span><button>Hør</button></header><input spellcheck="false" autocapitalize="off" aria-label="Høyre hånd, takt ${i+1}"><input class="l" spellcheck="false" autocapitalize="off" aria-label="Venstre hånd, takt ${i+1}">`;const[a,b]=d.querySelectorAll('input');a.value=m.r;b.value=m.l;a.oninput=()=>{m.r=a.value;upd()};b.oninput=()=>{m.l=b.value;upd()};d.querySelector('button').onclick=()=>{try{const s=buildSong({...meta(),order:[],measures:[m]});sound(s)}catch(e){st(e.message,1)}};return d}));upd()}
+function meta(){const t=$('ts').value.split('/').map(Number);return{title:$('title').value.trim(),bpm:Math.min(300,Math.max(20,+$('bpm').value||90)),ts:t[0]>0&&[1,2,4,8,16].includes(t[1])?t:[4,4]}}
+function song(){return buildSong({...meta(),measures:S.measures,order:$('order').value.split(/[\s,]+/).filter(Boolean).map(Number).filter(n=>n>=1&&n<=S.measures.length)})}
+function upd(){if(!S)return;const{ts}=meta(),L=ts[0]*4/ts[1];let bad=0;S.measures.forEach((m,i)=>{let w='';for(const[h,x]of[['Høyre',m.r],['Venstre',m.l]]){if(!x.trim())continue;for(const v of x.split('/')){try{const n=parseHand(v).len;if(Math.abs(n-L)>.03&&!((i===0||i===S.measures.length-1)&&n<L))w=h+': '+(+n.toFixed(2))+' av '+L+' slag'}catch(e){w=e.message}}}if(!w&&S.unsure.includes(i+1))w='Vanskelig å lese';if(w)bad++;$('ms').children[i].querySelector('.warn').textContent=w});
+ $('sum').textContent=S.measures.length+' takter. '+(bad?bad+' bør kontrolleres.':'Alle taktene går opp.');$('sum').className=bad?'warn':'';$('out').hidden=true;try{roll(song());$('copy').disabled=$('play').disabled=false}catch{$('copy').disabled=$('play').disabled=true}}
+for(const i of['title','bpm','ts','order'])$(i).oninput=upd;
+function roll(s,pos=-1){const c=$('roll'),W=c.clientWidth,H=c.clientHeight,x=c.getContext('2d');c.width=W*2;c.height=H*2;x.scale(2,2);if(!s.n.length)return;const lo=Math.min(...s.n.map(n=>n[2]))-1,hi=Math.max(...s.n.map(n=>n[2]))+1,k=W/s.len,h=H/(hi-lo+1);x.fillStyle='#463f44';s.bars.forEach(b=>x.fillRect(b*k,0,1,H));for(const n of s.n){x.fillStyle=n[3]?'#5cc3e6':'#ff6b57';x.fillRect(n[0]*k,(hi-n[2])*h,Math.max(1.5,n[1]*k-1),Math.max(2,h-.5))}if(pos>=0){x.fillStyle='#f6f1e7';x.fillRect(pos*k,0,2,H)}}
+let raf;function quiet(){cancelAnimationFrame(raf);nodes.forEach(o=>{try{o.stop()}catch{}});nodes=[];$('play').textContent='Spill av alt'}
+function sound(s,full){quiet();ac??=new AudioContext();ac.resume();const t0=ac.currentTime+.1,b=60/s.bpm;for(const[t,d,m]of s.n){const g=ac.createGain(),a=t0+t*b,e=a+d*b;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.16,a+.008);g.gain.exponentialRampToValueAtTime(.04,Math.max(a+.02,e));g.gain.linearRampToValueAtTime(0,Math.max(a+.02,e)+.06);g.connect(ac.destination);for(const[k,v]of[[1,1],[2,.3]]){const o=ac.createOscillator(),q=ac.createGain();q.gain.value=v;o.frequency.value=440*2**((m-69)/12)*k;o.connect(q).connect(g);o.start(a);o.stop(e+.1);nodes.push(o)}}
+ if(full){$('play').textContent='Stopp';const f=()=>{const p=(ac.currentTime-t0)/b;if(p>s.len){quiet();roll(s);return}roll(s,Math.max(0,p));raf=requestAnimationFrame(f)};f()}}
+$('play').onclick=()=>{if($('play').textContent==='Stopp'){quiet();roll(song())}else sound(song(),1)};
+const text=()=>{const s=song(),r=x=>+x.toFixed(4);return JSON.stringify({...s,len:r(s.len),bars:s.bars.map(r),n:s.n.map(n=>[r(n[0]),r(n[1]),n[2],n[3]])})};
+$('copy').onclick=async()=>{const t=text();try{await navigator.clipboard.writeText(t);st('Kopiert. Lim den inn i Maestro under Sanger og «Legg til».');$('copy').textContent='Kopiert';setTimeout(()=>$('copy').textContent='Kopier til appen',2500)}catch{$('out').hidden=false;$('out').value=t;$('out').select();st('Hold inne teksten under og velg Kopier.',1)}};
+$('mjson').onclick=async()=>{try{await dls.save({filename:(meta().title.replace(/[^\p{L}\p{N} ._-]/gu,'')||'sang')+'.json',data:text()})}catch(e){st('Fila ble ikke lagret.',1)}};
+const h=window.claude?.hot;h?.snapshot?.(()=>S?{j:{...meta(),measures:S.measures,unsure:S.unsure,order:$('order').value.split(/\s+/).map(Number)}}:{});const boot=d=>{if(d?.j)load(d.j)};h?.ready?h.ready(boot):boot(h?.data);
+}
+</script></body></html>

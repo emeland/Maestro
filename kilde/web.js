@@ -1,0 +1,26 @@
+// ========== nettutgave: store data hentes som egne filer, appen kan installeres og oppdateres
+const WEB=(()=>{try{return JSON.parse($('web')?.textContent||'null')}catch{return null}})(),SITE='https://emeland.github.io/Maestro/';
+async function dataOf(id){const e=$(id);if(e)return Uint8Array.from(atob(e.textContent.trim()),c=>c.charCodeAt(0));const r=await fetch(WEB.f[id]);if(!r.ok)throw Error('Fikk ikke hentet lyden. Sjekk nettet.');return new Uint8Array(await r.arrayBuffer())}
+async function bpText(){const e=$('bp');if(e)return e.textContent;const r=await fetch(WEB.f.bp);if(!r.ok)throw Error('Fikk ikke hentet notelytteren. Sjekk nettet.');return r.text()}
+let swr=null,inst=null,upWait=null,offN=0;
+function upUI(){const u=$('upd');if(u)u.hidden=!upWait;const o=$('omapp');if(!o)return;o.hidden=!WEB;if(!WEB)return;const n=Object.keys(WEB.f).length,sa=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;$('omver').textContent='Versjon '+WEB.v;$('omoff').textContent=offN>=n?'Alt er lagret på mobilen, så appen virker uten nett.':offN?`Lagrer for bruk uten nett: ${offN} av ${n} filer.`:'';$('ominst').hidden=sa||!inst;$('omhow').hidden=sa||!!inst;$('omup').textContent=upWait?'Oppdater nå':'Se etter oppdatering'}
+function upNow(){if(!upWait)return;save();$('updb').disabled=true;navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});upWait.postMessage('ny')}
+async function webStart(){if(!WEB)return;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;upUI();if(tabNow==='hjem'&&!subNow)showH()});addEventListener('appinstalled',()=>{inst=null;upUI();toast('Maestro er installert')});
+ if(!('serviceWorker'in navigator)||!/^https?:/.test(location.protocol))return;navigator.storage?.persist?.().catch(()=>{});
+ try{swr=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});const w=()=>{if(swr.waiting&&navigator.serviceWorker.controller){upWait=swr.waiting;upUI()}};w();swr.addEventListener('updatefound',()=>{const n=swr.installing;n?.addEventListener('statechange',()=>{if(n.state==='installed')w()})});
+  let last=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5){last=Date.now();swr.update().catch(()=>{})}});
+  await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,4000)});
+  // resten av lydene hentes i ro og mak, så alt virker uten nett
+  setTimeout(async()=>{const have=new Set((await(await caches.open('maestro-data')).keys()).map(r=>new URL(r.url).pathname));for(const u of Object.values(WEB.f)){const p=new URL(u,location.href).pathname;if(!have.has(p)){if(navigator.connection?.saveData)continue;try{const r=await fetch(u);if(!r.ok)continue;await r.arrayBuffer()}catch{break}}offN++;upUI()}},location.hash==='#test'?300:6000)
+ }catch(e){log('Installering: '+e.message)}}
+if($('updb'))$('updb').onclick=upNow;$('omup').onclick=async()=>{if(upWait)return upNow();if(!swr)return toast('Oppdatering virker når appen er åpnet fra nettet');$('omup').textContent='Ser etter …';try{await swr.update()}catch{toast('Fikk ikke kontakt med nettet');return upUI()}setTimeout(()=>{if(!upWait&&!swr.installing)toast('Du har nyeste versjon');upUI()},900)};
+async function doInst(){if(!inst)return;const e=inst;inst=null;e.prompt();await e.userChoice;upUI();show()}$('ominst').onclick=doInst;
+// ========== fortellerstemmer i Pianoskolen
+const TALE=__TALE__,TNV={K:'Kristine',O:'Oscar'};let FTL=null;
+function taleStop(){const t=FTL;if(!t)return;FTL=null;t.a?.pause();if(t.u)URL.revokeObjectURL(t.u);taleUI()}
+function taleHTML(id){const t=TALE[id];return t?`<div class="card tale" id="tale"><button class="go" id="talb">${ic('play')}Hør forklaringen</button><small>${TNV[t[0]]}, ${Math.round(t[2])} sekunder</small><p id="talt" hidden>${t[1].split(' ').map(w=>`<span>${w}</span>`).join(' ')}</p></div>`:''}
+function taleUI(){const b=$('talb');if(!b)return;const on=!!FTL;b.innerHTML=ic(on?'stop':'play')+(on?'Stopp':'Hør forklaringen');if(on)$('talt').hidden=false;else for(const s of $('talt').children)s.className=''}
+async function talePlay(id){if(FTL)return taleStop();thStop();stopPv();stopRhy();stopMet();const t=FTL={id};taleUI();const n=TALE[id][3],W=$('talt').children;try{const e=$('ta-'+id);let b;if(e)b=new Blob([Uint8Array.from(atob(e.textContent.trim()),c=>c.charCodeAt(0))],{type:'audio/mpeg'});else{const r=await fetch(WEB?WEB.f['ta-'+id]:SITE+'tale/'+id+'.mp3');if(!r.ok)throw 0;b=await r.blob()}if(FTL!==t)return;t.u=URL.createObjectURL(b);const a=t.a=new Audio(t.u);a.onended=()=>FTL===t&&taleStop();await a.play();const f=()=>{if(FTL!==t)return;requestAnimationFrame(f);const p=a.currentTime-btMs()/1000;let i=-1;while(i+1<n.length&&n[i+1]<=p)i++;if(i!==t.i){t.i=i;for(let k=0;k<W.length;k++)W[k].className=k===i?'nu':k<i?'sagt':''}};f()}catch(e){if(FTL===t){taleStop();toast(e===0||e instanceof TypeError?'Fikk ikke hentet stemmen. Sjekk nettet.':'Fikk ikke spilt av stemmen')}}}
+webStart();upUI();
+
+$('omlogo').src=$('spl').firstChild.src;setTimeout(()=>{$('spl').classList.add('ut');setTimeout(()=>$('spl').remove(),400)},location.hash==='#test'?0:700);
