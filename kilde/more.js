@@ -22,7 +22,7 @@ function showSmart(){const L=repList(),n=Object.keys(D.g.rep||{}).length,ses=L.s
 const coverOf=s=>{const p=compPic(CI[s.by]?s.by:s.title,s.by);return p?`background:center/cover url(${p})`:`background:${(GI[s.g]||[0,'#46647f'])[1]}`};
 
 // ========== bandet: akkordene leses ut av notene, og alt følger posisjonen i sangen. Stopper du, venter bandet
-const bandOn=()=>!!D.cfg.band&&!P.part?.test,bOut=()=>linked()&&D.cfg.snd!=='phone',beatL=s=>s.ts[0]*4/s.ts[1];
+const bandOn=()=>!!D.cfg.band&&!P.part?.test&&!(mkOn()&&!linked()&&!mkS().hp),bOut=()=>linked()&&D.cfg.snd!=='phone',beatL=s=>s.ts[0]*4/s.ts[1];
 function harmony(s){if(s.harm)return s.harm;const L=beatL(s),best=(a,b)=>{const w=Array(12).fill(0);let lo=null;for(const n of s.n){const d=Math.min(b,n[0]+n[1])-Math.max(a,n[0]);if(d<=.02)continue;w[n[2]%12]+=d;if(!lo||n[2]<lo[2])lo=n}if(!lo)return null;w[lo[2]%12]+=.5*(b-a);const tot=w.reduce((x,y)=>x+y,0);let m=[-1e9];for(let r=0;r<12;r++)for(const q of[0,1]){const v=w[r]*1.15+w[(r+(q?3:4))%12]+w[(r+7)%12],c=v-.6*(tot-v)+(lo[2]%12===r?.25*tot:0);if(c>m[0])m=[c,r,q]}return m};
  const out=[];s.bars.forEach((a,i)=>{const b=s.bars[i+1]??s.len;if(b-a<.1)return;const h=(a+b)/2,B=best(a,b),x=L>=4&&b-a>=3.9?best(a,h):null,y=x&&best(h,b);if(x&&y&&(x[1]!==y[1]||x[2]!==y[2])&&x[0]+y[0]>B[0]*1.15+.3)out.push([a,h,x[1],x[2]],[h,b,y[1],y[2]]);else if(B)out.push([a,b,B[1],B[2]]);else if(out.length)out.push([a,b,out.at(-1)[2],out.at(-1)[3]])});return s.harm=out}
 function bandStyle(s){const L=beatL(s);if(s.ts[1]===8&&L===3)return'6/8';if(L===3)return'Vals';if(L!==4&&L!==2)return'';return{Moderne:'Pop',Barnesanger:'Pop',Folkemusikk:'Marsj',Jul:'Ballade',Ragtime:'Swing',Klassisk:'Ballade','Salmer og gospel':'Ballade'}[P.base?.g]||'Pop'}

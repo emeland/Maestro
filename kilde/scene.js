@@ -3,7 +3,7 @@ let SC={top:56,py:90,ph:200,u:1};const HCG=[['#ff9b80','#ee4f32'],['#7fd0ff','#1
 const worldOf=()=>P.part?.w??(P.part?.i!=null?CHAP[boards[P.part.i].c][6]:GW[P.base?.g]??0);
 const out=(x,t,a,b,c,s='#0b2036',w=6)=>{x.lineJoin='round';x.lineWidth=w;x.strokeStyle=s;x.strokeText(t,a,b);x.fillStyle=c;x.fillText(t,a,b)};
 // vindu av tangenter per hånd: fast bredde, flytter seg bare når kommende noter ligger utenfor
-const w2m=i=>Math.floor(i/7)*12+[0,2,4,5,7,9,11][i%7],showKeys=()=>D.cfg.keys==='on'||!linked(),winOn=W=>showKeys()?W<1000:W<600;
+const w2m=i=>Math.floor(i/7)*12+[0,2,4,5,7,9,11][i%7],showKeys=()=>D.cfg.keys==='on'||!linked()&&!mkOn(),winOn=W=>showKeys()?W<1000:W<600;
 function lanes(mw,D0,maxN){const s=P.s,hd=$('phand').value,hs=(P.mode!=='listen'&&hd!=='b'?[hd==='l'?1:0]:[1,0]).filter(h=>s.n.some(n=>n[3]===h));P.win??={};return hs.map(h=>{const all=P.win['s'+h]??=(()=>{const z=s.n.filter(n=>n[3]===h&&n[0]>=P.A-.01&&n[0]<P.B).map(n=>wIdx(n[2]));return z.length?[Math.floor(Math.min(...z)),Math.ceil(Math.max(...z)+.01)]:[28,34]})(),N0=Math.max(6,Math.min(maxN,all[1]-all[0]+(all[1]-all[0]<6?1:0))),W=P.win[h]??={a:null};
  // det som skal spilles nå må alltid synes. Toner som er spilt teller ikke, og store hopp gir et bredere utsnitt
  const st=P.mode==='listen'?null:P.steps[P.i],T=st?Math.min(st.t,Math.max(P.pos,P.A)+D0):P.pos,F=[];for(const n of s.n){if(n[3]!==h||n[0]<P.A-.01||(st?n[0]<T-.02:n[0]+n[1]<P.pos+.03))continue;if(n[0]>T+D0||n[0]>=P.B)break;F.push(n)}
