@@ -14,6 +14,53 @@
   "education",
   "music"
  ],
+ "share_target": {
+  "action": "./del",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "files": [
+    {
+     "name": "filer",
+     "accept": [
+      "audio/midi",
+      "audio/mid",
+      "audio/x-midi",
+      ".mid",
+      ".midi",
+      ".kar",
+      "application/vnd.recordare.musicxml",
+      "application/vnd.recordare.musicxml+xml",
+      "application/xml",
+      "text/xml",
+      ".musicxml",
+      ".mxl",
+      "application/zip",
+      ".zip",
+      "application/octet-stream"
+     ]
+    }
+   ]
+  }
+ },
+ "file_handlers": [
+  {
+   "action": "./",
+   "accept": {
+    "audio/midi": [
+     ".mid",
+     ".midi",
+     ".kar"
+    ],
+    "application/vnd.recordare.musicxml+xml": [
+     ".musicxml"
+    ],
+    "application/vnd.recordare.musicxml": [
+     ".mxl"
+    ]
+   }
+  }
+ ],
  "icons": [
   {
    "src": "ikon-192.png",

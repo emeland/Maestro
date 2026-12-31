@@ -34,7 +34,7 @@ const f=L.find(s=>s.title==='Für Elise');if(f.len<160){const seg=[[0,12],[0,11]
 const ut=new Set(['Fig Leaf Rag','Heliotrope Bouquet','Pleasant Moments','Fantasi i d-moll, K. 397','Nocturne i H-dur, op. 9 nr. 3','Preludium i B-dur, op. 23 nr. 2','Swipesy','Blue Bells of Scotland','Gondoliera']);L=L.filter(s=>!ut.has(s.title));
 for(const s of L){if(s.title.startsWith('Ballade nr. 1 i g'))s.ts=[6,4];if(s.title.startsWith('Impromptu i Gess'))s.ts=[4,4];if(s.title.startsWith('Impromptu i Ass-dur, op. 90'))s.ts=[3,4]}
 const T=new Set();for(const s of L){if(T.has(s.title))console.log('DOBBEL',s.title);T.add(s.title)}}
-for(const m of require('./modern.js')){const b=buildSong(m);L.push({...b,by:m.by,g:m.g,src:'Pianoappen'})}
+for(const m of[...require('./modern.js').map(m=>({...m,by:m.by==='Tropisk pop'?'Pop':m.by})),...require('./modern2.js')]){const b=buildSong(m);L.push({...b,by:m.by,g:m.g,src:'Pianoappen'})}
 for(const s of L)if(s.by==='Joplin'&&s.src==='Sapp')s.bars=s.bars.filter((b,i,a)=>!i||b>a[i-1]+.01);
 const delLange=1;for(const s of L){const Z=s.ts[0]*4/s.ts[1],b=[];s.bars.forEach((x,i)=>{b.push(x);const e=s.bars[i+1]??s.len;for(let q=x+Z;e-x>Z*1.6&&q<e-.1;q+=Z)b.push(+q.toFixed(4))});s.bars=b}
 // vanskelighet: anslag i sekundet, samtidige toner, håndspenn, sprang, svarte tangenter
